@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import subprocess
+import tarfile
+from release_checks import check_archive
 import argparse
 import json
 import sys
@@ -15,7 +18,7 @@ from engine import ERROR, REGISTRY, WARNING, Report, run
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="npm2py-inspector",
-        description="Static health checker for Airflow, dbt, Pandas and SQL projects. "
+        description="Static health checker for npm, React and TypeScript projects. "
                     "Reads your files; never executes them.",
     )
     parser.add_argument("path", nargs="?", default=".",
@@ -29,6 +32,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--fail-under", type=int, metavar="SCORE",
                         help="exit 1 if the overall score is below SCORE "
                              "(default: exit 1 when any error is found)")
+    parser.add_argument('--archive', help='npm tarball to install into a temporary ESM consumer')
+    parser.add_argument('--imports', nargs='+', help='documented public entry points to resolve')
     return parser
 
 
@@ -90,6 +95,14 @@ def main(argv: Optional[list[str]] = None) -> int:
         for rule in sorted(REGISTRY.values(), key=lambda r: r.id):
             print(f"{rule.id:<8} {rule.category:<16} {rule.severity:<8} {rule.description}")
         return 0
+
+    if args.archive or args.imports:
+        if not (args.archive and args.imports):
+            parser.error("--archive and --imports must be supplied together")
+        try:
+            return check_archive(args.archive, args.imports)
+        except (OSError, ValueError, KeyError, tarfile.TarError, subprocess.SubprocessError) as exc:
+            parser.exit(2, f"Archive check failed: {exc}\n")
 
     if args.rules:
         unknown = [r for r in args.rules if r not in REGISTRY]

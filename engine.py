@@ -8,6 +8,8 @@ a scanned project is ever imported or executed.
 
 from __future__ import annotations
 
+from release_checks import check_case, tracked_paths
+
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Optional
@@ -140,13 +142,14 @@ def run(root: str | Path, rule_ids: Optional[Iterable[str]] = None) -> Report:
     report = Report(root=root)
     scanned: set[Path] = set()
 
+    index = tracked_paths(root) if any(r.id == 'NPM003' for r in rules) else {}
     for rule in rules:
         for path in iter_files(root, rule.patterns):
             scanned.add(path)
             try:
                 # utf-8-sig strips the BOM that Windows editors add; ast.parse rejects it.
                 text = path.read_text(encoding="utf-8-sig", errors="replace")
-                hits = list(rule.func(path, text))
+                hits = list(check_case(path, text, root, index) if rule.id == 'NPM003' else rule.func(path, text))
             except Exception as exc:  # one broken file must not stop the whole run
                 report.errors.append(f"{rule.id}: {path.relative_to(root).as_posix()}: {exc}")
                 continue

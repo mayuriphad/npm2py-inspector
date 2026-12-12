@@ -27,7 +27,7 @@ Overall score: 96/100  (1 error(s), 1 warning(s))
 ## Features
 
 - **Zero runtime dependencies.** Only the Python standard library (`ast`, `re`, `json`, `pathlib`).
-- **Static only.** Files are read as text. Nothing is executed using Node.js.
+- **Static only.** Files are read as text. The default scan reads source files without executing them.
 - **Scored.** Start at 100. Each **error** costs 10 points and each **warning** costs 4.
 - **CI-friendly.** Exit code `1` on errors, and `--format json` for machine-readable output.
 
@@ -54,3 +54,9 @@ npm2py-inspector --list-rules
 
 MIT License
 Copyright (c) 2026 Mayuri
+
+## Check a release
+
+Run `npm2py-inspector . --rules NPM003` inside a Git checkout to compare literal relative imports with tracked filename casing. The rule handles common JavaScript and TypeScript extensions and directory index files. It skips aliases and computed imports.
+
+Run `npm pack` and then `npm2py-inspector --archive example-1.0.0.tgz --imports example example/client` to check documented ESM entry points. Supply the actual package and subpath names from your README. This optional mode requires npm and Node 20.6 or newer. It installs the archive with lifecycle scripts disabled in a temporary directory and verifies that Node's ESM resolver finds a file for each entry point. Dependency installation may use the network.

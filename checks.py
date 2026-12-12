@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 from typing import Iterator
 
+from release_checks import check_case
 from engine import ERROR, WARNING, INFO, check
 
 # --------------------------------------------------------------------------
@@ -89,3 +90,7 @@ def missing_tsconfig(path: Path, text: str) -> Iterator[tuple[int, str]]:
         # Just yield once at line 1 of the TS file
         yield 1, f"Found TypeScript file '{path.name}', but no tsconfig.json was found in the project."
 
+
+check(id="NPM003", category="configuration", severity=ERROR,
+      files=("*.js", "*.jsx", "*.ts", "*.tsx", "*.mjs", "*.cjs"),
+      description="Relative import casing differs from the Git index")(check_case)
